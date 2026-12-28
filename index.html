@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="One Note">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#111118">
+<link rel="apple-touch-icon" href="icon.png">
+<title>One Note</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111118;color:#f4f4f8;font:17px/1.4 -apple-system,system-ui,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+main{max-width:420px;margin:0 auto}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:14px;color:#a5a5b8;margin:20px 0 8px;font-weight:600}
+h3{margin:8px 0 2px}
+[hidden]{display:none!important}
+button,input{font:inherit;border-radius:14px;border:0;min-height:46px}
+button{background:#2a2a38;color:#f4f4f8;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button.main{background:#7c5cff;font-weight:700;width:100%}
+button.on{background:#7c5cff}
+button:disabled{opacity:.45}
+input{width:100%;background:#fff;color:#111;padding:10px 14px;margin-bottom:8px}
+input:disabled{background:#8fe3a5}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.two>*{flex:1}
+#play{display:block;width:140px;height:140px;border-radius:50%;margin:14px auto;background:#7c5cff;font-size:22px;font-weight:700}
+#msg,#status{min-height:1.4em;text-align:center;color:#ffd36b;margin:10px 0}
+.bar{height:8px;background:#2a2a38;border-radius:8px;overflow:hidden;margin-bottom:6px}
+#fill{height:100%;width:0;background:#7c5cff}
+.small{color:#a5a5b8;font-size:14px;text-align:center;margin:4px 0}
+#reveal{text-align:center}
+#art{width:180px;height:180px;border-radius:16px;margin:4px auto;display:block}
+a{color:#b7a6ff}
+#grade{font-size:64px;font-weight:900;line-height:1.1;color:#b7a6ff}
+#grade[data-g^="S"]{color:#ffd36b;text-shadow:0 0 18px #ffb000aa}
+#grade[data-g="D"]{color:#a5a5b8}
+</style>
+</head>
+<body>
+<main>
+  <h1>One Note</h1>
+
+  <section id="setup">
+    <h2>Genres you know</h2>
+    <div class="row" id="genres"></div>
+    <h2>Decades</h2>
+    <div class="row" id="decades"></div>
+    <h2>Just one artist or band (optional)</h2>
+    <input id="only" placeholder="e.g. Korn" autocomplete="off" autocorrect="off">
+    <h2>Difficulty</h2>
+    <div class="row two" id="modes"></div>
+    <p class="small" id="about"></p>
+    <p><button class="main" id="start">Start</button></p>
+    <p class="small">SS: song and artist on the first listen · S: one extra · A: two extra, or just the song first time · B: slower · C: artist only · D: missed</p>
+    <p class="small"><button id="reset">Forget my likes and dislikes</button></p>
+  </section>
+
+  <section id="game" hidden>
+    <p class="small" id="score"></p>
+    <button id="play" disabled>…</button>
+    <div class="bar"><div id="fill"></div></div>
+    <p id="msg" role="status"></p>
+    <form id="guessForm">
+      <input id="song" placeholder="Song name" autocomplete="off" autocorrect="off" spellcheck="false">
+      <input id="band" placeholder="Artist or band" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button class="main" id="go">Guess</button>
+    </form>
+    <p class="row two" id="help"><button id="more">More of the song</button><button id="giveup">Show answer</button></p>
+    <div id="reveal" hidden>
+      <div id="grade"></div>
+      <p class="small" id="earned"></p>
+      <img id="art" alt="Album cover">
+      <h3 id="answer"></h3>
+      <p class="small" id="by"></p>
+      <p><a id="link" target="_blank" rel="noopener">Open in Apple Music</a></p>
+      <p class="row two"><button id="like">👍 More like this</button><button id="dislike">👎 Less like this</button></p>
+      <button class="main" id="next">Next song</button>
+    </div>
+    <p class="small"><button id="back">Change music</button></p>
+  </section>
+
+  <p id="status" role="status"></p>
+</main>
+<script src="artists.js"></script>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
+
