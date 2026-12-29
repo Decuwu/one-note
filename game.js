@@ -10,7 +10,7 @@ const mode = () => MODES[prefs.mode]
 let taste = load("taste", { artist: {}, genre: {}, blocked: [] })
 const cache = new Map()
 let played = load("played", [])
-let ctx, buffer, offset = 0, source, round, step, points = 0, rounds = 0, token = 0
+let ctx, gain, buffer, offset = 0, source, round, step, points = 0, rounds = 0, token = 0
 
 function chips(box, options, isOn, tap) {
   for (const [value, label] of options) {
@@ -112,17 +112,37 @@ async function pickSong() {
   throw new Error("none")
 }
 
-function stop() { try { source?.stop() } catch {} source = null }
+// iPhone ignores volume on audio elements, so the slider drives a Web Audio gain instead.
+let volume = Math.min(100, Math.max(0, Number(load("volume", 100)) || 0))
+const loudness = () => (volume / 100) ** 2 // squared, so the slider feels even to the ear
+function setVolume(v) {
+  volume = Number(v)
+  if (gain) gain.gain.value = loudness()
+  $("volume").value = volume
+  $("volume").setAttribute("style", `--v:${volume}%`)
+  $("volumeText").textContent = volume + "%"
+  save("volume", volume)
+}
+setVolume(volume)
+$("volume").oninput = e => setVolume(e.target.value)
+
+// "playing" spins the record and drops the arm; "loading" spins it slowly.
+const deck = state => { for (const s of ["playing", "loading"]) $("deck").classList.toggle(s, s === state) }
+function resetRing() { $("fill").style.transition = "none"; $("fill").style.strokeDashoffset = "100" }
+function stop() { try { source?.stop() } catch {} source = null; deck() }
 function play() {
   if (!buffer) return
   ctx.resume(); stop()
   const length = Math.min(STEPS[step], buffer.duration - offset)
   source = ctx.createBufferSource()
-  source.buffer = buffer; source.connect(ctx.destination)
+  source.buffer = buffer; source.connect(gain)
+  const mine = source
+  mine.onended = () => { if (source === mine) deck() }
   source.start(0, offset, length)
-  const bar = $("fill")
-  bar.style.transition = "none"; bar.style.width = "0"; void bar.offsetWidth
-  bar.style.transition = `width ${length}s linear`; bar.style.width = "100%"
+  deck("playing")
+  const ring = $("fill")
+  resetRing(); ring.getBoundingClientRect()
+  ring.style.transition = `stroke-dashoffset ${length}s linear`; ring.style.strokeDashoffset = "0"
 }
 // Skips any silence at the start so half a second isn't wasted on nothing.
 function firstSound(b) {
@@ -132,8 +152,16 @@ function firstSound(b) {
 }
 
 const extra = () => step - mode().start
-const label = () => { $("play").textContent = "▶ " + STEPS[step] + "s" }
-const showScore = () => { $("score").textContent = `Score ${points} · ${rounds} song${rounds === 1 ? "" : "s"} played` }
+function showSteps() {
+  $("steps").innerHTML = STEPS.map((s, i) =>
+    `<li class="${i === step ? "now" : i < step ? "got" : ""}">${s}s</li>`).join("")
+}
+function label() {
+  $("play").textContent = "▶ " + STEPS[step] + "s"
+  $("more").textContent = step < STEPS.length - 1 ? `Hear more (${STEPS[step + 1]}s)` : "That's the whole clip"
+  showSteps()
+}
+const showScore = () => { $("score").innerHTML = `<span>Score <b>${points}</b></span><span>Songs <b>${rounds}</b></span>` }
 
 async function nextRound() {
   const mine = ++token
@@ -145,7 +173,8 @@ async function nextRound() {
   const only = !!$("only").value.trim()
   $("band").hidden = only
   for (const id of ["play", "go", "more", "giveup"]) $(id).disabled = true
-  $("play").textContent = "…"; $("fill").style.width = "0"; $("msg").textContent = "Finding a song…"
+  $("play").textContent = "…"; $("more").textContent = "Hear more"; $("msg").textContent = "Finding a song…"
+  resetRing(); deck("loading"); showSteps()
   showScore()
   try {
     const song = await pickSong()
@@ -159,9 +188,10 @@ async function nextRound() {
     played = [...played.filter(p => p !== k && p !== song.id), k].slice(-5000); save("played", played)
     recent = [...recent, norm(song.act.name)].slice(-8); save("recent", recent)
     for (const id of ["play", "go", "more", "giveup"]) $(id).disabled = false
-    label(); $("msg").textContent = "Tap play"
+    deck(); label(); $("msg").textContent = "Tap the record to play"
   } catch (e) {
     if (mine !== token) return
+    deck()
     $("msg").textContent = e.message === "none"
       ? "No songs left for those picks. Choose more genres or decades."
       : "Couldn't load a song. Check your signal and try again."
@@ -188,7 +218,10 @@ $("start").onclick = () => {
   if (!$("only").value.trim() && (!prefs.genres.length || !prefs.decades.length))
     return void ($("status").textContent = "Pick at least one genre and one decade.")
   $("status").textContent = ""
-  ctx ??= new (window.AudioContext || window.webkitAudioContext)()
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)()
+    gain = ctx.createGain(); gain.gain.value = loudness(); gain.connect(ctx.destination)
+  }
   if (navigator.audioSession) navigator.audioSession.type = "playback" // plays even with the silent switch on
   ctx.resume()
   points = rounds = 0

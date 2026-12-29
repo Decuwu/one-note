@@ -6,81 +6,156 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="One Note">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#111118">
+<meta name="theme-color" content="#171221">
 <link rel="apple-touch-icon" href="icon.png">
 <title>One Note</title>
 <style>
+:root{--bg:#171221;--panel:#231c31;--line:#382e4b;--ink:#f5f1ea;--dim:#b0a6c2;--violet:#8b6cff;--amber:#ffb648;--mint:#86e3ae}
 *{box-sizing:border-box}
-body{margin:0;background:#111118;color:#f4f4f8;font:17px/1.4 -apple-system,system-ui,sans-serif;
-  padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+html{background:var(--bg);color-scheme:dark}
+body{margin:0;color:var(--ink);font:17px/1.4 ui-rounded,-apple-system,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;
+  padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 20px)}
 main{max-width:420px;margin:0 auto}
-h1{font-size:28px;margin:0 0 4px}
-h2{font-size:14px;color:#a5a5b8;margin:20px 0 8px;font-weight:600}
-h3{margin:8px 0 2px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+header img{width:46px;height:46px;border-radius:12px}
+h1{font-size:32px;font-weight:900;letter-spacing:-.02em;margin:0;line-height:1}
+header p{margin:3px 0 0;color:var(--dim);font-size:14px}
+h2{font-size:17px;margin:24px 0 10px;font-weight:800}
+h2 span{color:var(--dim);font-weight:500;font-size:14px}
+h3{margin:14px 0 2px;font-size:22px;line-height:1.2}
 [hidden]{display:none!important}
-button,input{font:inherit;border-radius:14px;border:0;min-height:46px}
-button{background:#2a2a38;color:#f4f4f8;padding:8px 14px;cursor:pointer;touch-action:manipulation}
-button.main{background:#7c5cff;font-weight:700;width:100%}
-button.on{background:#7c5cff}
-button:disabled{opacity:.45}
-input{width:100%;background:#fff;color:#111;padding:10px 14px;margin-bottom:8px}
-input:disabled{background:#8fe3a5}
+button,input{font:inherit;border-radius:14px;border:1px solid transparent;min-height:46px}
+button{background:var(--panel);border-color:var(--line);color:var(--ink);padding:8px 15px;cursor:pointer;touch-action:manipulation;font-weight:600}
+button:active:not(:disabled){transform:scale(.97)}
+button.on{background:var(--violet);border-color:var(--violet);color:#fff}
+button.main{background:var(--amber);border-color:var(--amber);color:#241704;font-weight:900;font-size:19px;min-height:56px;width:100%;box-shadow:0 4px 0 #a86d12}
+button.main:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #a86d12}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+input:not([type=range]){width:100%;background:var(--panel);border-color:var(--line);color:var(--ink);padding:12px 14px;margin-bottom:10px}
+input::placeholder{color:var(--dim)}
+input:disabled{background:#173a2b;border-color:var(--mint);color:var(--mint);-webkit-text-fill-color:var(--mint);opacity:1}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .two>*{flex:1}
-#play{display:block;width:140px;height:140px;border-radius:50%;margin:14px auto;background:#7c5cff;font-size:22px;font-weight:700}
-#msg,#status{min-height:1.4em;text-align:center;color:#ffd36b;margin:10px 0}
-.bar{height:8px;background:#2a2a38;border-radius:8px;overflow:hidden;margin-bottom:6px}
-#fill{height:100%;width:0;background:#7c5cff}
-.small{color:#a5a5b8;font-size:14px;text-align:center;margin:4px 0}
+#modes{gap:4px;padding:4px;background:var(--panel);border-radius:18px}
+#modes button{border-color:transparent;background:none}
+#modes button.on{background:var(--violet)}
+.small{color:var(--dim);font-size:14px;text-align:center;margin:8px 0}
+.dock{position:sticky;bottom:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(#17122100,var(--bg) 30%)}
+details{color:var(--dim);font-size:14px;margin-top:4px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
+dl{display:grid;grid-template-columns:40px 1fr;gap:6px 10px;margin:0 0 14px}
+dt{font-weight:900;color:var(--amber)}
+dd{margin:0}
+button.quiet{background:none;border:0;color:var(--dim);text-decoration:underline;font-weight:500;width:100%}
+#score{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 0;color:var(--dim)}
+#score b{color:var(--ink);font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+
+/* the record is the play button */
+#deck{position:relative;width:min(240px,66vw);aspect-ratio:1;margin:12px auto 14px}
+#ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#ring circle{fill:none;stroke-width:3}
+#ring .track{stroke:var(--line)}
+#fill{stroke:var(--amber);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+#disc{position:absolute;inset:6%;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 20deg,#0000,#ffffff1f 40deg,#0000 90deg,#0000 180deg,#ffffff1f 220deg,#0000 270deg),
+  repeating-radial-gradient(circle,#0b0910 0 2px,#17131f 3px 4px);box-shadow:0 14px 30px #0008}
+#deck.playing #disc,#deck.loading #disc{animation:spin 1.8s linear infinite}
+#deck.loading #disc{animation-duration:3.6s}
+@keyframes spin{to{transform:rotate(360deg)}}
+#play{position:absolute;inset:29%;border-radius:50%;padding:0;background:var(--violet);border:4px solid #0b0910;color:#fff;font-size:20px;font-weight:900}
+#play:disabled{opacity:1;color:#ffffffaa}
+#arm{position:absolute;right:-2%;top:2%;width:8px;height:52%;border-radius:8px;background:#cfc8da;transform-origin:50% 8px;transform:rotate(-8deg);transition:transform .3s;pointer-events:none}
+#arm::before{content:"";position:absolute;left:-7px;top:-4px;width:22px;height:22px;border-radius:50%;background:#8d84a0}
+#arm::after{content:"";position:absolute;left:-3px;bottom:-6px;width:14px;height:24px;border-radius:4px;background:var(--amber)}
+#deck.playing #arm{transform:rotate(27deg)}
+#steps{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0;padding:0;list-style:none;font-size:12px;text-align:center;color:var(--dim)}
+#steps li{border-top:5px solid var(--line);border-radius:3px;padding-top:4px}
+#steps li.got{border-color:var(--violet);color:var(--ink)}
+#steps li.now{border-color:var(--amber);color:var(--amber);font-weight:800}
+.volume{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-size:14px;color:var(--dim)}
+#volume{flex:1;min-width:0;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;--v:100%}
+#volume::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--violet) var(--v),var(--line) var(--v))}
+#volume::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--ink);box-shadow:0 2px 6px #0007}
+#volume::-moz-range-track{height:8px;border-radius:8px;background:var(--line)}
+#volume::-moz-range-progress{height:8px;border-radius:8px;background:var(--violet)}
+#volume::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--ink)}
+#volumeText{width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+#msg,#status{min-height:1.4em;text-align:center;color:var(--amber);margin:10px 0;font-weight:600}
 #reveal{text-align:center}
-#art{width:180px;height:180px;border-radius:16px;margin:4px auto;display:block}
-a{color:#b7a6ff}
-#grade{font-size:64px;font-weight:900;line-height:1.1;color:#b7a6ff}
-#grade[data-g^="S"]{color:#ffd36b;text-shadow:0 0 18px #ffb000aa}
-#grade[data-g="D"]{color:#a5a5b8}
+.sleeve{position:relative;width:190px;margin:8px auto 0}
+#art{width:190px;height:190px;border-radius:14px;display:block;background:var(--panel);box-shadow:0 14px 30px #0008}
+#grade{position:absolute;right:-30px;bottom:-18px;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;background:var(--violet);color:#fff;font-size:36px;font-weight:900;border:5px solid var(--bg);transform:rotate(-8deg)}
+#grade[data-g^="S"]{background:var(--amber);color:#241704}
+#grade[data-g="D"]{background:var(--line);color:var(--dim)}
+#earned{color:var(--mint);font-weight:800;font-size:18px}
+a{color:#c3b4ff}
+#link{display:inline-block;padding:8px 0}
+#game:has(#reveal:not([hidden])) #deck{width:130px}
+#game:has(#reveal:not([hidden])) #play{font-size:13px}
+#game:has(#reveal:not([hidden])) #steps{display:none}
+@media (prefers-reduced-motion:reduce){#disc{animation:none!important}#arm{transition:none}}
 </style>
 </head>
 <body>
 <main>
-  <h1>One Note</h1>
+  <header>
+    <img src="icon.png" alt="">
+    <div><h1>One Note</h1><p>Name the song from the very first moment</p></div>
+  </header>
 
   <section id="setup">
     <h2>Genres you know</h2>
     <div class="row" id="genres"></div>
     <h2>Decades</h2>
     <div class="row" id="decades"></div>
-    <h2>Just one artist or band (optional)</h2>
-    <input id="only" placeholder="e.g. Korn" autocomplete="off" autocorrect="off">
+    <h2>Just one artist or band <span>(optional)</span></h2>
+    <input id="only" placeholder="e.g. Korn" aria-label="Just one artist or band" autocomplete="off" autocorrect="off">
     <h2>Difficulty</h2>
     <div class="row two" id="modes"></div>
     <p class="small" id="about"></p>
-    <p><button class="main" id="start">Start</button></p>
-    <p class="small">SS: song and artist on the first listen · S: one extra · A: two extra, or just the song first time · B: slower · C: artist only · D: missed</p>
-    <p class="small"><button id="reset">Forget my likes and dislikes</button></p>
+    <div class="dock"><button class="main" id="start">Start</button></div>
+    <details>
+      <summary>How grades work</summary>
+      <dl>
+        <dt>SS</dt><dd>Song and artist on the first listen</dd>
+        <dt>S</dt><dd>Both, with one extra listen</dd>
+        <dt>A</dt><dd>Both with two extra, or just the song first time</dd>
+        <dt>B</dt><dd>Got there, but slower</dd>
+        <dt>C</dt><dd>Artist only</dd>
+        <dt>D</dt><dd>Missed it</dd>
+      </dl>
+    </details>
+    <button class="quiet" id="reset">Forget my likes and dislikes</button>
   </section>
 
   <section id="game" hidden>
-    <p class="small" id="score"></p>
-    <button id="play" disabled>…</button>
-    <div class="bar"><div id="fill"></div></div>
+    <p id="score"></p>
+    <div id="deck">
+      <svg id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="48"/><circle id="fill" cx="50" cy="50" r="48" pathLength="100"/></svg>
+      <div id="disc"></div>
+      <button id="play" disabled>…</button>
+      <div id="arm"></div>
+    </div>
+    <ol id="steps" aria-label="Clip lengths"></ol>
+    <label class="volume">Volume <input type="range" id="volume" min="0" max="100" step="1"> <span id="volumeText"></span></label>
     <p id="msg" role="status"></p>
     <form id="guessForm">
-      <input id="song" placeholder="Song name" autocomplete="off" autocorrect="off" spellcheck="false">
-      <input id="band" placeholder="Artist or band" autocomplete="off" autocorrect="off" spellcheck="false">
+      <input id="song" placeholder="Song name" aria-label="Song name" autocomplete="off" autocorrect="off" spellcheck="false">
+      <input id="band" placeholder="Artist or band" aria-label="Artist or band" autocomplete="off" autocorrect="off" spellcheck="false">
       <button class="main" id="go">Guess</button>
     </form>
-    <p class="row two" id="help"><button id="more">More of the song</button><button id="giveup">Show answer</button></p>
+    <p class="row two" id="help"><button id="more">Hear more</button><button id="giveup">Show answer</button></p>
     <div id="reveal" hidden>
-      <div id="grade"></div>
-      <p class="small" id="earned"></p>
-      <img id="art" alt="Album cover">
+      <div class="sleeve"><img id="art" alt="Album cover"><div id="grade"></div></div>
       <h3 id="answer"></h3>
       <p class="small" id="by"></p>
-      <p><a id="link" target="_blank" rel="noopener">Open in Apple Music</a></p>
+      <p class="small" id="earned"></p>
+      <a id="link" target="_blank" rel="noopener">Open in Apple Music</a>
       <p class="row two"><button id="like">👍 More like this</button><button id="dislike">👎 Less like this</button></p>
       <button class="main" id="next">Next song</button>
     </div>
-    <p class="small"><button id="back">Change music</button></p>
+    <p><button class="quiet" id="back">Change music</button></p>
   </section>
 
   <p id="status" role="status"></p>
