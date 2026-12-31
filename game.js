@@ -28,7 +28,10 @@ const toggle = (list, v) => list.includes(v) ? list.splice(list.indexOf(v), 1) :
 chips("genres", Object.keys(ARTISTS).map(g => [g, g]), v => prefs.genres.includes(v), v => toggle(prefs.genres, v))
 chips("decades", ["6", "7", "8", "9", "0", "1", "2"].map(d => [d, DECADES[d]]), v => prefs.decades.includes(v), v => toggle(prefs.decades, v))
 chips("modes", Object.entries(MODES).map(([k, m]) => [k, m.name]), v => prefs.mode === v, v => { prefs.mode = v; explain() })
+chips("who", [["solo", "Just me"], ["party", "Party"]], v => (prefs.party ? "party" : "solo") === v, v => { prefs.party = v === "party"; explain() })
 function explain() {
+  $("whoAbout").textContent = prefs.party ? "You see the answer and run the game. Everyone else guesses out loud." : ""
+
   const m = mode()
   $("about").textContent = `Starts at ${STEPS[m.start]}s · up to ${pointsFor(150, m, 0)} points a song · each extra listen costs ${m.cost * 100}%`
 }
@@ -158,7 +161,7 @@ function showSteps() {
 }
 function label() {
   $("play").textContent = "▶ " + STEPS[step] + "s"
-  $("more").textContent = step < STEPS.length - 1 ? `Hear more (${STEPS[step + 1]}s)` : "That's the whole clip"
+  $("more").textContent = step < STEPS.length - 1 ? `${prefs.party ? "Give more time" : "Hear more"} (${STEPS[step + 1]}s)` : "That's the whole clip"
   showSteps()
 }
 const showScore = () => { $("score").innerHTML = `<span>Score <b>${points}</b></span><span>Songs <b>${rounds}</b></span>` }
@@ -167,13 +170,14 @@ async function nextRound() {
   const mine = ++token
   stop(); buffer = null; round = null
   step = mode().start
-  $("reveal").hidden = true; $("guessForm").hidden = false; $("help").hidden = false
+  $("reveal").hidden = true; $("guessForm").hidden = !!prefs.party; $("help").hidden = false
+  $("host").hidden = $("judge").hidden = true; $("giveup").hidden = !!prefs.party
   $("art").removeAttribute("src"); $("answer").textContent = $("by").textContent = ""
   for (const id of ["song", "band"]) { $(id).value = ""; $(id).disabled = false }
   const only = !!$("only").value.trim()
   $("band").hidden = only
   for (const id of ["play", "go", "more", "giveup"]) $(id).disabled = true
-  $("play").textContent = "…"; $("more").textContent = "Hear more"; $("msg").textContent = "Finding a song…"
+  $("play").textContent = "…"; $("more").textContent = prefs.party ? "Give more time" : "Hear more"; $("msg").textContent = "Finding a song…"
   resetRing(); deck("loading"); showSteps()
   showScore()
   try {
@@ -188,6 +192,11 @@ async function nextRound() {
     played = [...played.filter(p => p !== k && p !== song.id), k].slice(-5000); save("played", played)
     recent = [...recent, norm(song.act.name)].slice(-8); save("recent", recent)
     for (const id of ["play", "go", "more", "giveup"]) $(id).disabled = false
+    if (prefs.party) {
+      $("hostSong").textContent = song.title
+      $("hostBy").textContent = song.artist + (song.year ? " · " + song.year : "")
+      $("host").hidden = $("judge").hidden = false
+    }
     deck(); label(); $("msg").textContent = "Tap the record to play"
   } catch (e) {
     if (mine !== token) return
@@ -210,6 +219,7 @@ function reveal() {
   $("by").textContent = song.artist + (song.year ? " · " + song.year : "")
   $("link").href = song.link
   $("reveal").hidden = false; $("guessForm").hidden = true; $("help").hidden = true
+  $("host").hidden = $("judge").hidden = true
   $("like").disabled = $("dislike").disabled = false
   showScore()
 }
@@ -254,6 +264,18 @@ $("guessForm").onsubmit = e => {
   }
 }
 $("giveup").onclick = () => { if (round && !round.done) { $("msg").textContent = ""; reveal() } }
+// Party mode: the person holding the phone decides whether the guess was right.
+function judge(right) {
+  if (!round || round.done) return
+  if (right) {
+    round.gotSong = round.gotBand = true
+    round.earned = pointsFor(150, mode(), extra()); points += round.earned
+  }
+  $("msg").textContent = ""; reveal()
+}
+$("gotit").onclick = () => judge(true)
+$("missed").onclick = () => judge(false)
+$("swap").onclick = () => { ctx.resume(); nextRound() }
 $("next").onclick = () => { ctx.resume(); nextRound() }
 
 function rate(up) {

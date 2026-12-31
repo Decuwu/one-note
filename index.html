@@ -37,9 +37,9 @@ input::placeholder{color:var(--dim)}
 input:disabled{background:#173a2b;border-color:var(--mint);color:var(--mint);-webkit-text-fill-color:var(--mint);opacity:1}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .two>*{flex:1}
-#modes{gap:4px;padding:4px;background:var(--panel);border-radius:18px}
-#modes button{border-color:transparent;background:none}
-#modes button.on{background:var(--violet)}
+.seg{gap:4px;padding:4px;background:var(--panel);border-radius:18px}
+.seg button{border-color:transparent;background:none}
+.seg button.on{background:var(--violet)}
 .small{color:var(--dim);font-size:14px;text-align:center;margin:8px 0}
 .dock{position:sticky;bottom:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(#17122100,var(--bg) 30%)}
 details{color:var(--dim);font-size:14px;margin-top:4px}
@@ -81,6 +81,9 @@ button.quiet{background:none;border:0;color:var(--dim);text-decoration:underline
 #volume::-moz-range-progress{height:8px;border-radius:8px;background:var(--violet)}
 #volume::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--ink)}
 #volumeText{width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+#host{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:10px 0}
+#host .small{margin:0}
+#host h3{margin:4px 0 2px}
 #msg,#status{min-height:1.4em;text-align:center;color:var(--amber);margin:10px 0;font-weight:600}
 #reveal{text-align:center}
 .sleeve{position:relative;width:190px;margin:8px auto 0}
@@ -94,6 +97,8 @@ a{color:#c3b4ff}
 #game:has(#reveal:not([hidden])) #deck{width:130px}
 #game:has(#reveal:not([hidden])) #play{font-size:13px}
 #game:has(#reveal:not([hidden])) #steps{display:none}
+#game:has(#guessForm[hidden]):has(#reveal[hidden]) #deck{width:150px}
+#game:has(#guessForm[hidden]):has(#reveal[hidden]) #play{font-size:15px}
 @media (prefers-reduced-motion:reduce){#disc{animation:none!important}#arm{transition:none}}
 </style>
 </head>
@@ -111,8 +116,11 @@ a{color:#c3b4ff}
     <div class="row" id="decades"></div>
     <h2>Just one artist or band <span>(optional)</span></h2>
     <input id="only" placeholder="e.g. Korn" aria-label="Just one artist or band" autocomplete="off" autocorrect="off">
+    <h2>Who's guessing</h2>
+    <div class="row two seg" id="who"></div>
+    <p class="small" id="whoAbout"></p>
     <h2>Difficulty</h2>
-    <div class="row two" id="modes"></div>
+    <div class="row two seg" id="modes"></div>
     <p class="small" id="about"></p>
     <div class="dock"><button class="main" id="start">Start</button></div>
     <details>
@@ -140,12 +148,21 @@ a{color:#c3b4ff}
     <ol id="steps" aria-label="Clip lengths"></ol>
     <label class="volume">Volume <input type="range" id="volume" min="0" max="100" step="1"> <span id="volumeText"></span></label>
     <p id="msg" role="status"></p>
+    <div id="host" hidden>
+      <p class="small">Only you should see this</p>
+      <h3 id="hostSong"></h3>
+      <p class="small" id="hostBy"></p>
+    </div>
     <form id="guessForm">
       <input id="song" placeholder="Song name" aria-label="Song name" autocomplete="off" autocorrect="off" spellcheck="false">
       <input id="band" placeholder="Artist or band" aria-label="Artist or band" autocomplete="off" autocorrect="off" spellcheck="false">
       <button class="main" id="go">Guess</button>
     </form>
     <p class="row two" id="help"><button id="more">Hear more</button><button id="giveup">Show answer</button></p>
+    <div id="judge" hidden>
+      <p class="row two"><button id="missed">Missed it</button><button class="main" id="gotit">They got it</button></p>
+      <button class="quiet" id="swap">Swap for a different song</button>
+    </div>
     <div id="reveal" hidden>
       <div class="sleeve"><img id="art" alt="Album cover"><div id="grade"></div></div>
       <h3 id="answer"></h3>
